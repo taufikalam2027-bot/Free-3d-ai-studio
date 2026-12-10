@@ -1056,6 +1056,9 @@ function download(blob,filename) {
 }
 
 init();
+fetch('/api/health').then(r => r.json()).then(info => {
+  if (!info.providerConfigured) setStatus('Website ready. AI generation will activate after the site owner configures the API key in Vercel.');
+}).catch(() => {});
 </script>
 
 </body>

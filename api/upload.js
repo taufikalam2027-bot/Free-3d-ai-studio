@@ -19,7 +19,7 @@ export default async function handler(req, res) {
     });
     const [fields, files] = await form.parse(req);
     const uploaded = Array.isArray(files.image) ? files.image[0] : files.image;
-    if (!uploaded) return res.status(400).json({ error: "Choose a PNG, JPG, or WEBP image (maximum 20 MB)." });
+    if (!uploaded) return res.status(400).json({ error: "Choose a PNG or JPG image (maximum 20 MB)." });
     tempPath = uploaded.filepath;
 
     const imageBuffer = await fs.readFile(tempPath);

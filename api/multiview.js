@@ -1,21 +1,78 @@
 const API_BASE = (process.env.TRIPO_API_BASE || "https://openapi.tripo3d.ai/v3").replace(/\/$/, "");
-const MODEL_VERSION = "v3.1-20260211";
+const MODEL_VERSION = process.env.TRIPO_MODEL || "v3.5-20261108";
+const TEXTURE_VERSION = "v3.5-20260815";
+
+function qualitySettings(quality) {
+  switch (quality) {
+    case "Ultra":
+      return { geometry_quality: "detailed", texture_quality: "extreme" };
+    case "High":
+      return { geometry_quality: "detailed", texture_quality: "detailed" };
+    default:
+      return { geometry_quality: "standard", texture_quality: "standard" };
+  }
+}
+
 export default async function handler(req, res) {
-  if (req.method !== "POST") return res.status(405).json({error:"Method not allowed"});
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const apiKey = process.env.TRIPO_API_KEY;
-  if (!apiKey) return res.status(503).json({error:"AI generation is not configured. Add TRIPO_API_KEY in Vercel."});
+  if (!apiKey) return res.status(503).json({ error: "AI generation is not configured. Add TRIPO_API_KEY in Vercel." });
+
   try {
-    const {views,quality="Standard"} = req.body || {};
-    const allowed = ["front","left","back","right"];
-    if (!views || typeof views !== "object" || Array.isArray(views)) return res.status(400).json({error:"Provide view image tokens."});
+    const {
+      views,
+      quality = "Standard",
+      preserveColors = true,
+      enhanceImage = true
+    } = req.body || {};
+
+    if (!["Standard", "High", "Ultra"].includes(quality)) {
+      return res.status(400).json({ error: "Choose a valid quality level." });
+    }
+    const allowed = ["front", "left", "back", "right"];
+    if (!views || typeof views !== "object" || Array.isArray(views)) {
+      return res.status(400).json({ error: "Provide reference images from different views." });
+    }
+
     const keys = Object.keys(views);
-    if (!views.front || keys.length < 2 || keys.length > 4 || keys.some(k => !allowed.includes(k) || typeof views[k] !== "string" || !views[k].startsWith("file_"))) return res.status(400).json({error:"Upload 2–4 valid images of the same object. Front view is required."});
-    const inputs = allowed.filter(v => views[v]).map(v => ({[v]:views[v]}));
-    const detailed = quality === "High" || quality === "Ultra";
-    const body = {model:MODEL_VERSION,inputs,texture:true,pbr:true,geometry_quality:detailed ? "detailed" : "standard",texture_quality:quality === "Ultra" ? "detailed" : "standard"};
-    const response = await fetch(API_BASE+"/generation/multiview-to-model",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify(body)});
+    if (!views.front || keys.length < 2 || keys.length > 4 ||
+        keys.some(key => !allowed.includes(key) || typeof views[key] !== "string" || !/^file_[a-zA-Z0-9_-]+$/.test(views[key]))) {
+      return res.status(400).json({ error: "Upload 2–4 valid images of the same object. A front view is required." });
+    }
+
+    const inputs = allowed.filter(view => views[view]).map(view => ({ [view]: views[view] }));
+    const body = {
+      model: MODEL_VERSION,
+      inputs,
+      texture: true,
+      pbr: true,
+      texture_version: TEXTURE_VERSION,
+      delight: false,
+      texture_alignment: preserveColors !== false ? "original_image" : "geometry",
+      export_uv: true,
+      upscale: enhanceImage !== false,
+      ...qualitySettings(quality)
+    };
+
+    const response = await fetch(API_BASE + "/generation/multiview-to-model", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + apiKey
+      },
+      body: JSON.stringify(body)
+    });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.code !== 0 || !data.data || !data.data.task_id) return res.status(response.status >= 400 ? response.status : 502).json({error:data.message || data.error || "The AI provider could not start multi-view generation."});
-    return res.status(200).json({taskId:data.data.task_id});
-  } catch (error) { return res.status(502).json({error:error.message || "Could not connect to the 3D generation service."}); }
+
+    if (!response.ok || data.code !== 0 || !data.data?.task_id) {
+      const status = response.status >= 400 && response.status < 600 ? response.status : 502;
+      return res.status(status).json({
+        error: data.message || data.error || data.data?.message || "The AI provider could not start multi-view generation. Check API model access and credits."
+      });
+    }
+
+    return res.status(200).json({ taskId: data.data.task_id, model: MODEL_VERSION, quality });
+  } catch (error) {
+    return res.status(502).json({ error: error.message || "Could not connect to the 3D generation service." });
+  }
 }

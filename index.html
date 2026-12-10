@@ -613,7 +613,7 @@ function init() {
 
   scene.add(new THREE.GridHelper(20,30,0x555577,0x292d40));
 
-  createDemo();
+  createDemo();\n  renderGallery();
 
   window.addEventListener('resize',resize);
 
@@ -732,27 +732,139 @@ document.getElementById('imageFile').addEventListener('change',e => {
   preview.style.display = 'block';
 });
 
+async function loadGeneratedModel(url) {
+  return new Promise((resolve, reject) => {
+    gltfLoader.load(url, gltf => {
+      clearModel();
+      model = gltf.scene;
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      model.position.sub(center);
+      scene.add(model);
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const distance = maxDim * 2.4;
+      camera.position.set(distance, distance * 0.7, distance);
+      controls.target.set(0, 0, 0);
+      controls.update();
+      resolve();
+    }, undefined, reject);
+  });
+}
+
+function getSavedModels() {
+  try { return JSON.parse(localStorage.getItem('free3d_models') || '[]'); }
+  catch { return []; }
+}
+
+function saveModel(item) {
+  const items = [item, ...getSavedModels().filter(x => x.url !== item.url)].slice(0, 20);
+  localStorage.setItem('free3d_models', JSON.stringify(items));
+  renderGallery();
+}
+
+function renderGallery() {
+  const grid = document.getElementById('galleryGrid');
+  const items = getSavedModels();
+  if (!items.length) {
+    grid.innerHTML = '<div class="gallery-item"><div class="gallery-icon">◇</div><strong>Your workspace is empty.</strong><p>Create your first 3D model to see it here.</p></div>';
+    return;
+  }
+  grid.innerHTML = '';
+  items.forEach((item, index) => {
+    const card = document.createElement('div');
+    card.className = 'gallery-item';
+    const icon = document.createElement('div');
+    icon.className = 'gallery-icon';
+    icon.textContent = '◇';
+    const title = document.createElement('strong');
+    title.textContent = item.title || 'Generated 3D model';
+    const date = document.createElement('p');
+    date.textContent = item.date || '';
+    const button = document.createElement('button');
+    button.textContent = 'Load Model';
+    button.addEventListener('click', async () => {
+      setStatus('Loading saved model...');
+      try { await loadGeneratedModel(item.url); setStatus('Model loaded.'); }
+      catch { setStatus('This model link may have expired. Generate it again or use a downloaded copy.'); }
+    });
+    card.append(icon, title, date, button);
+    grid.appendChild(card);
+  });
+}
+
+function setStatus(message) {
+  document.getElementById('status').textContent = message;
+}
+
 window.generateModel = async function() {
-
   const prompt = document.getElementById('prompt').value.trim();
+  const file = document.getElementById('imageFile').files[0];
+  const button = document.getElementById('generateBtn');
+  if (mode === 'text' && prompt.length < 3) return alert('Please enter a model description.');
+  if (mode === 'image' && !file) return alert('Please upload a reference image.');
 
-  if(mode === 'text' && prompt.length < 3) {
-    alert('Please enter a model description.');
-    return;
+  button.disabled = true;
+  button.textContent = 'Preparing...';
+  let fileToken = null;
+  try {
+    if (mode === 'image') {
+      setStatus('Uploading reference image...');
+      const form = new FormData();
+      form.append('image', file);
+      const uploadResponse = await fetch('/api/upload', { method: 'POST', body: form });
+      const uploadData = await uploadResponse.json();
+      if (!uploadResponse.ok) throw new Error(uploadData.error || 'Image upload failed.');
+      fileToken = uploadData.fileToken;
+    }
+
+    setStatus('Sending generation request...');
+    button.textContent = 'Generating...';
+    const response = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt, mode, fileToken,
+        style: document.getElementById('style').value,
+        quality: document.getElementById('quality').value
+      })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not start generation.');
+
+    const taskId = result.taskId;
+    let completed = false;
+    for (let attempt = 0; attempt < 180; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 2500));
+      const taskResponse = await fetch('/api/task?taskId=' + encodeURIComponent(taskId));
+      const taskResult = await taskResponse.json();
+      if (!taskResponse.ok) throw new Error(taskResult.error || 'Could not check generation progress.');
+      const task = taskResult.task;
+      setStatus('Generation ' + (task.status || 'running') + ' · ' + (task.progress ?? 0) + '%');
+      if (task.status === 'success') {
+        if (!task.output?.model_url) throw new Error('Task finished but no model download URL was returned.');
+        setStatus('Loading your 3D model...');
+        await loadGeneratedModel(task.output.model_url);
+        saveModel({
+          title: (prompt || 'Image-to-3D model').slice(0, 48),
+          url: task.output.model_url,
+          date: new Date().toLocaleString()
+        });
+        setStatus('Done! Your 3D model is ready. Download it soon because provider links expire.');
+        completed = true;
+        break;
+      }
+      if (['failed', 'cancelled', 'banned', 'expired'].includes(task.status)) {
+        throw new Error(task.error_message || 'The 3D generation task did not complete.');
+      }
+    }
+    if (!completed) throw new Error('Generation is taking longer than expected. Your task may still be processing; try again later.');
+  } catch (error) {
+    setStatus('Error: ' + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = '✦ Generate 3D Model';
   }
-
-  if(mode === 'image' &&
-     !document.getElementById('imageFile').files[0]) {
-    alert('Please upload a reference image.');
-    return;
-  }
-
-  document.getElementById('status').textContent =
-    'Backend API connection required for real AI generation.';
-
-  alert(
-    'Your interface is ready! Connect api/generate.js and api/upload.js to enable real AI generation.'
-  );
 };
 
 window.resetView = function() {

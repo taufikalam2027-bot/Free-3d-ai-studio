@@ -1094,7 +1094,7 @@ function renderGallery() {
     const thumbnail = document.createElement('img');
     thumbnail.className = 'gallery-thumb';
     thumbnail.alt = 'Preview of ' + (item.title || 'saved 3D model');
-    thumbnail.src = item.preview || '';
+    if (item.preview) thumbnail.src = item.preview;
     thumbnail.loading = 'lazy';
     thumbnail.onerror = () => {
       thumbnail.removeAttribute('src');

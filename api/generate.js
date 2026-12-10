@@ -111,7 +111,8 @@ export default async function handler(req, res) {
         "Content-Type": "application/json",
         Authorization: "Bearer " + apiKey
       },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000)
     });
     const data = await response.json().catch(() => ({}));
 

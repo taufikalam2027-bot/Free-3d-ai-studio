@@ -37,7 +37,8 @@ export default async function handler(req, res) {
     const response = await fetch(API_BASE + "/files", {
       method: "POST",
       headers: { Authorization: "Bearer " + apiKey },
-      body: uploadForm
+      body: uploadForm,
+      signal: AbortSignal.timeout(30000)
     });
     const data = await response.json().catch(() => ({}));
 

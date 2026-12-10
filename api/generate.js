@@ -33,7 +33,7 @@ export default async function handler(req, res) {
         : { geometry_quality: "standard", texture_quality: "standard" };
 
     const body = {
-      model: "v3.1-20260211",
+      model: "v3.5-20261108",
       texture: true,
       pbr: true,
       ...qualitySettings,

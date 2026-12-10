@@ -3,6 +3,7 @@
 A Vercel-ready browser-based 3D creation studio with:
 - Text-to-3D generation
 - Image-to-3D generation (PNG/JPEG, up to 20 MB)
+- Multi-view image-to-3D generation using 2–4 angles (front required)
 - Interactive 360° viewer (drag to orbit, scroll to zoom)
 - GLB and OBJ export
 - My Models gallery (saved in this browser)
@@ -48,6 +49,7 @@ npm run dev
 ├── api/
 │   ├── account.js    # Provider balance endpoint
 │   ├── generate.js   # Starts text/image generation tasks
+│   ├── multiview.js  # Starts 2–4 view generation tasks
 │   ├── health.js     # App/API configuration health check
 │   ├── task.js       # Polls a generation task
 │   └── upload.js     # Server-side image upload
@@ -64,12 +66,15 @@ npm run dev
 - Generated model URLs are temporary. Download important GLB/OBJ files promptly. The gallery stores task IDs and attempts to refresh links while the provider retains the task.
 - OBJ export contains mesh geometry; use GLB if you need one file with materials and textures.
 - Configure `TRIPO_API_KEY` in Vercel before real AI generation works.
-- Before sharing publicly, add authentication and usage limits so visitors cannot consume your provider credits.
+- The website can be visited by the public after deployment. The multi-view workflow uploads 2–4 views (front, left, back, right) and starts a Tripo task.
+- Important before promoting it as a public service: generation endpoints currently use the owner's Tripo API key and do not include customer accounts, per-user quotas, payment handling, or durable rate limiting. A public visitor could consume your provider credits. Add authentication and server-side usage controls before opening unrestricted access.
+- The gallery is browser-local; it does not create separate cloud accounts for visitors.
 
 ## Official API references
 
 - [Tripo API quick start](https://developers.tripo3d.ai/en/docs/quick-start)
 - [Text-to-3D](https://developers.tripo3d.ai/en/docs/generation-text-to-model/standard)
 - [Image-to-3D](https://developers.tripo3d.ai/en/docs/generation-image-to-model/standard)
+- [Multi-view-to-3D](https://developers.tripo3d.ai/en/docs/generation-multiview-to-model/standard)
 - [File upload](https://developers.tripo3d.ai/en/docs/files)
 - [Billing](https://platform.tripo3d.ai/docs/billing)

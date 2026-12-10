@@ -122,7 +122,7 @@ h1 {
 
 .tabs {
   display:grid;
-  grid-template-columns:1fr 1fr;
+  grid-template-columns:repeat(3,1fr);
   gap:6px;
   padding:5px;
   background:#090d17;
@@ -435,6 +435,9 @@ select {
     <button id="imageTab" onclick="setMode('image')">
       ▧ Image to 3D
     </button>
+    <button id="multiTab" onclick="setMode('multiview')">
+      ◫ Multi-View
+    </button>
   </div>
 
   <div id="textPanel">
@@ -461,6 +464,26 @@ select {
       </div>
     </div>
 
+  </div>
+
+  <div id="multiPanel" style="display:none">
+    <p class="note">Upload 2–4 photos of the same object from different angles. Front view is required. Use clear photos with a simple background.</p>
+    <div class="field">
+      <label>Front View (required)</label>
+      <div class="upload"><input type="file" id="frontFile" accept="image/png,image/jpeg"></div>
+    </div>
+    <div class="field">
+      <label>Left View</label>
+      <div class="upload"><input type="file" id="leftFile" accept="image/png,image/jpeg"></div>
+    </div>
+    <div class="field">
+      <label>Back View</label>
+      <div class="upload"><input type="file" id="backFile" accept="image/png,image/jpeg"></div>
+    </div>
+    <div class="field">
+      <label>Right View</label>
+      <div class="upload"><input type="file" id="rightFile" accept="image/png,image/jpeg"></div>
+    </div>
   </div>
 
   <div class="field">
@@ -586,6 +609,7 @@ const gltfLoader = new GLTFLoader();
 let autoRotate = false;
 let bright = false;
 let mode = 'text';
+const viewFields = ['front','left','back','right'];
 
 function init() {
 
@@ -719,32 +743,49 @@ window.setMode = function(next) {
 
   document.getElementById('imagePanel').style.display =
     next === 'image' ? 'block' : 'none';
+  document.getElementById('multiPanel').style.display =
+    next === 'multiview' ? 'block' : 'none';
 
-  document.getElementById('textTab').classList.toggle(
-    'active',next === 'text'
-  );
-
-  document.getElementById('imageTab').classList.toggle(
-    'active',next === 'image'
-  );
+  document.getElementById('textTab').classList.toggle('active',next === 'text');
+  document.getElementById('imageTab').classList.toggle('active',next === 'image');
+  document.getElementById('multiTab').classList.toggle('active',next === 'multiview');
 };
 
-document.getElementById('imageFile').addEventListener('change',e => {
-
-  const file = e.target.files[0];
-  if(!file) return;
-
-  if(!['image/png','image/jpeg'].includes(file.type)) {
+function validateImageInput(input) {
+  const file = input.files[0];
+  if (!file) return true;
+  if (!['image/png','image/jpeg'].includes(file.type)) {
     alert('Please choose a JPG or PNG image.');
-    e.target.value = '';
-    return;
+    input.value = '';
+    return false;
   }
+  if (file.size > 20 * 1024 * 1024) {
+    alert('Each image must be 20 MB or smaller.');
+    input.value = '';
+    return false;
+  }
+  return true;
+}
 
+document.getElementById('imageFile').addEventListener('change',e => {
+  const file = e.target.files[0];
+  if(!file || !validateImageInput(e.target)) return;
   const preview = document.getElementById('imagePreview');
-
   preview.src = URL.createObjectURL(file);
   preview.style.display = 'block';
 });
+viewFields.forEach(view => {
+  document.getElementById(view + 'File').addEventListener('change', e => validateImageInput(e.target));
+});
+
+async function uploadReferenceImage(file) {
+  const form = new FormData();
+  form.append('image', file);
+  const response = await fetch('/api/upload', { method:'POST', body:form });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Image upload failed.');
+  return data.fileToken;
+}
 
 async function loadGeneratedModel(url) {
   return new Promise((resolve, reject) => {
@@ -841,34 +882,42 @@ function setStatus(message) {
 window.generateModel = async function() {
   const prompt = document.getElementById('prompt').value.trim();
   const file = document.getElementById('imageFile').files[0];
+  const selectedViews = Object.fromEntries(viewFields.map(view => [view, document.getElementById(view + 'File').files[0]]));
+  const viewCount = Object.values(selectedViews).filter(Boolean).length;
   const button = document.getElementById('generateBtn');
   if (mode === 'text' && prompt.length < 3) return alert('Please enter a model description.');
   if (mode === 'image' && !file) return alert('Please upload a reference image.');
+  if (mode === 'multiview' && (!selectedViews.front || viewCount < 2)) return alert('Add a front image and at least one more angle.');
 
   button.disabled = true;
   button.textContent = 'Preparing...';
   let fileToken = null;
   try {
+    let requestBody;
     if (mode === 'image') {
       setStatus('Uploading reference image...');
-      const form = new FormData();
-      form.append('image', file);
-      const uploadResponse = await fetch('/api/upload', { method: 'POST', body: form });
-      const uploadData = await uploadResponse.json();
-      if (!uploadResponse.ok) throw new Error(uploadData.error || 'Image upload failed.');
-      fileToken = uploadData.fileToken;
+      fileToken = await uploadReferenceImage(file);
+      requestBody = { mode:'image', fileToken };
+    } else if (mode === 'multiview') {
+      const uploadedViews = {};
+      for (const view of viewFields) {
+        if (selectedViews[view]) {
+          setStatus('Uploading ' + view + ' view...');
+          uploadedViews[view] = await uploadReferenceImage(selectedViews[view]);
+        }
+      }
+      requestBody = { views:uploadedViews, style:document.getElementById('style').value, quality:document.getElementById('quality').value };
+    } else {
+      requestBody = { prompt, mode:'text', style:document.getElementById('style').value, quality:document.getElementById('quality').value };
     }
 
     setStatus('Sending generation request...');
     button.textContent = 'Generating...';
-    const response = await fetch('/api/generate', {
+    const endpoint = mode === 'multiview' ? '/api/multiview' : '/api/generate';
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        prompt, mode, fileToken,
-        style: document.getElementById('style').value,
-        quality: document.getElementById('quality').value
-      })
+      body: JSON.stringify(requestBody)
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Could not start generation.');

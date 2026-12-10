@@ -15,6 +15,7 @@
 <link rel="canonical" href="https://free3dmodelgenerator.com">
 
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 
 <style>
 :root {
@@ -406,18 +407,18 @@ select {
 
 <body>
 
-<header>
+<header id="top">
   <div class="logo">
     <span>FREE3D</span> MODEL GENERATOR
   </div>
 
   <nav>
-    <a href="#">Home</a>
+    <a href="#top">Home</a>
     <a href="#create">Create 3D</a>
     <a href="#gallery">My Models</a>
   </nav>
 
-  <button class="header-btn">AI Workspace</button>
+  <button class="header-btn" onclick="document.getElementById('create').scrollIntoView({behavior:'smooth'})">AI Workspace</button>
 </header>
 
 <main class="container">
@@ -521,7 +522,7 @@ select {
   </button>
 
   <p class="note">
-    This studio is designed to connect to your private 3D AI engine. The GPU inference server must be configured by the owner.
+    Powered by Tripo AI. Trial credits may be available to new API accounts; generation uses credits and is not unlimited.
   </p>
 
   <div id="status" class="status">
@@ -784,11 +785,27 @@ viewFields.forEach(view => {
   document.getElementById(view + 'File').addEventListener('change', e => validateImageInput(e.target));
 });
 
+async function compressForUpload(file) {
+  if (!file || !file.type.startsWith('image/')) throw new Error('Choose a valid image file.');
+  if (file.size <= 3.4 * 1024 * 1024) return file;
+  const bitmap = await createImageBitmap(file);
+  let scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas'); let blob = null;
+  for (let attempt = 0; attempt < 7; attempt++) {
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', Math.max(0.58, 0.88 - attempt * 0.05)));
+    if (blob && blob.size <= 3.4 * 1024 * 1024) break; scale *= 0.82;
+  }
+  bitmap.close();
+  if (!blob || blob.size > 3.4 * 1024 * 1024) throw new Error('Image is too large. Please choose a smaller image.');
+  return new File([blob], 'reference-image.jpg', {type:'image/jpeg'});
+}
 async function uploadReferenceImage(file) {
-  const form = new FormData();
-  form.append('image', file);
-  const response = await fetch('/api/upload', { method:'POST', body:form });
-  const data = await response.json();
+  const compressed = await compressForUpload(file);
+  const form = new FormData(); form.append('image', compressed);
+  const response = await fetch('/api/upload', {method:'POST', body:form});
+  const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || 'Image upload failed.');
   return data.fileToken;
 }
@@ -903,7 +920,7 @@ window.generateModel = async function() {
     if (mode === 'image') {
       setStatus('Uploading reference image...');
       fileToken = await uploadReferenceImage(file);
-      requestBody = { mode:'image', fileToken };
+      requestBody = { mode:'image', fileToken, style:document.getElementById('style').value, quality:document.getElementById('quality').value };
     } else if (mode === 'multiview') {
       const uploadedViews = {};
       for (const view of viewFields) {

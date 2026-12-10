@@ -15,7 +15,8 @@ export default async function handler(req, res) {
     if (mode === "text" && (typeof prompt !== "string" || prompt.trim().length < 3 || prompt.trim().length > 1024)) return res.status(400).json({error:"Enter a description between 3 and 1024 characters."});
     if (mode === "image" && (typeof fileToken !== "string" || !fileToken.startsWith("file_"))) return res.status(400).json({error:"Upload a reference image first."});
     const styles = {realistic:"realistic detailed 3D asset",lowpoly:"low-poly 3D style, clean simple topology",cartoon:"stylized cartoon 3D style",game:"game-ready 3D asset",architectural:"architectural visualization 3D model"};
-    const body = {model:MODEL_VERSION,texture:true,pbr:true,...qualitySettings(quality),...(mode === "text" ? {prompt:prompt.trim()+", "+(styles[style] || styles.realistic)} : {input:fileToken,enable_image_autofix:true})};
+    const finalPrompt = (prompt.trim()+", "+(styles[style] || styles.realistic)).slice(0,1024);
+    const body = {model:MODEL_VERSION,texture:true,pbr:true,...qualitySettings(quality),...(mode === "text" ? {prompt:finalPrompt} : {input:fileToken,enable_image_autofix:true})};
     const endpoint = mode === "image" ? "image-to-model" : "text-to-model";
     const response = await fetch(API_BASE+"/generation/"+endpoint,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify(body)});
     const data = await response.json().catch(() => ({}));

@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vercel dev",
-    "start": "vercel dev",
-    "build": "node -e \"console.log('Free3D AI Studio is a static Vercel app; no build step required.')\""
+    "start": "vercel dev"
   },
   "dependencies": {
     "three": "^0.180.0",

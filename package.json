@@ -1,0 +1,18 @@
+
+{
+  "name": "free3d-ai-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev",
+    "start": "vercel dev"
+  },
+  "dependencies": {
+    "three": "^0.180.0",
+    "formidable": "^3.5.2"
+  },
+  "devDependencies": {
+    "vercel": "^49.1.2"
+  }
+}

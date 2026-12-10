@@ -340,15 +340,24 @@ select {
   margin-bottom:10px;
 }
 
+.gallery-actions {
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:7px;
+  margin-top:10px;
+}
 .gallery-item button {
   background:#30264e;
   color:white;
   border:0;
   padding:8px;
   border-radius:6px;
-  margin-top:10px;
   cursor:pointer;
-  width:100%;
+}
+.gallery-item .remove-model {
+  background:#292d3a;
+  color:#c7c9d2;
+  padding-inline:10px;
 }
 
 /* RESPONSIVE */
@@ -786,14 +795,41 @@ function renderGallery() {
     title.textContent = item.title || 'Generated 3D model';
     const date = document.createElement('p');
     date.textContent = item.date || '';
+    const actions = document.createElement('div');
+    actions.className = 'gallery-actions';
     const button = document.createElement('button');
     button.textContent = 'Load Model';
     button.addEventListener('click', async () => {
       setStatus('Loading saved model...');
-      try { await loadGeneratedModel(item.url); setStatus('Model loaded.'); }
-      catch { setStatus('This model link may have expired. Generate it again or use a downloaded copy.'); }
+      try {
+        let modelUrl = item.url;
+        try {
+          const check = await fetch('/api/task?taskId=' + encodeURIComponent(item.taskId));
+          if (check.ok) {
+            const payload = await check.json();
+            modelUrl = payload.task?.output?.model_url || modelUrl;
+            item.url = modelUrl;
+            const all = getSavedModels();
+            all[index] = item;
+            localStorage.setItem('free3d_models', JSON.stringify(all));
+          }
+        } catch {}
+        await loadGeneratedModel(modelUrl);
+        setStatus('Model loaded.');
+      } catch {
+        setStatus('This model link may have expired. Generate it again or use a downloaded copy.');
+      }
     });
-    card.append(icon, title, date, button);
+    const remove = document.createElement('button');
+    remove.textContent = 'Remove';
+    remove.className = 'remove-model';
+    remove.addEventListener('click', () => {
+      const remaining = getSavedModels().filter((_, i) => i !== index);
+      localStorage.setItem('free3d_models', JSON.stringify(remaining));
+      renderGallery();
+    });
+    actions.append(button, remove);
+    card.append(icon, title, date, actions);
     grid.appendChild(card);
   });
 }
@@ -853,6 +889,7 @@ window.generateModel = async function() {
         saveModel({
           title: (prompt || 'Image-to-3D model').slice(0, 48),
           url: task.output.model_url,
+          taskId,
           date: new Date().toLocaleString()
         });
         setStatus('Done! Your 3D model is ready. Download it soon because provider links expire.');

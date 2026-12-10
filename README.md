@@ -1,69 +1,29 @@
 # Free3DModelGenerator.com
 
-A Vercel-hosted website branded as **Free3DModelGenerator.com**, with a private, owner-operated 3D AI engine adapter.
+A Vercel-hosted 3D creation website with text-to-3D, image-to-3D, multi-view-to-3D, an interactive 360-degree viewer, GLB/OBJ export and a browser-local model gallery.
 
-## Studio features
+## AI generation setup
 
-- Text-to-3D interface
-- Single-image-to-3D interface (PNG/JPEG, up to 20 MB)
-- Multi-view-to-3D interface (2–4 angles; front view required)
-- Interactive 360° viewer (drag to orbit, scroll to zoom)
-- GLB and OBJ export
-- Browser-local model gallery
+Generation is powered by the Tripo API. New API accounts may receive trial credits depending on current eligibility and promotions. API generation consumes credits and is not unlimited.
 
-## Important: your own AI engine is a separate server
+1. Create an API key in the Tripo developer console: https://developers.tripo3d.ai/en/keys
+2. In Vercel, open Project → Settings → Environment Variables.
+3. Add TRIPO_API_KEY with your private API key. Never put this key in frontend code or commit it to GitHub.
+4. Optionally add TRIPO_API_BASE=https://openapi.tripo3d.ai/v3.
+5. Redeploy after adding or changing environment variables.
 
-This repository contains the website and secure server-side adapter. It does **not** contain or train a 3D AI neural network, and Vercel is not the GPU inference host. Real generation will not work until you deploy your own compatible 3D model/inference server on a GPU machine and configure its URL and access token in Vercel.
+The API key belongs to the site owner. Public visitors' generations use the owner's API credits. Add authentication and abuse prevention before opening the service to everyone.
 
-No third-party generation provider is hard-coded in the application. The private engine contract is documented in [docs/AI_ENGINE_API.md](docs/AI_ENGINE_API.md).
+## Image upload
 
-## Configure Vercel
+The browser compresses large images before upload because Vercel Functions have a smaller default request-body limit than the AI provider's 20 MB image limit. Uploads are compressed to around 3.4 MB or less.
 
-In **Project → Settings → Environment Variables**, add:
+## Deploy
 
-- `OWN_3D_AI_URL`: base URL of your private GPU inference server (no trailing slash)
-- `OWN_3D_AI_KEY`: private bearer token accepted by that server
+Import this repository into Vercel. No build command is required. Set TRIPO_API_KEY in the Vercel project and redeploy.
 
-Keep the token secret. Never place it in frontend code or commit it to GitHub. Redeploy after setting or changing environment variables.
+## Local development
 
-## Private engine requirements
+Node.js 20+: run npm install, copy .env.example to .env, add your API key, then run npm run dev.
 
-Your GPU server must implement the endpoints and response formats in [docs/AI_ENGINE_API.md](docs/AI_ENGINE_API.md). It must run actual text/image/multi-view 3D generation and return a GLB model URL when a task succeeds.
-
-## Run the website locally
-
-Requirements: Node.js 20+.
-
-```bash
-npm install
-cp .env.example .env
-npm run dev
-```
-
-Set the private engine values in your local `.env` file before testing generation.
-
-## Project structure
-
-```text
-.
-├── api/
-│   ├── account.js
-│   ├── generate.js
-│   ├── multiview.js
-│   ├── health.js
-│   ├── task.js
-│   └── upload.js
-├── docs/
-│   └── AI_ENGINE_API.md
-├── index.html
-├── .env.example
-├── package.json
-└── vercel.json
-```
-
-## Current limitations
-
-- This repository is the website and adapter, not the trained AI model or GPU runtime.
-- User accounts, persistent cloud galleries, payments, quotas and abuse prevention are not included yet.
-- The gallery is saved in the visitor's current browser only.
-- Model files must be served from storage reachable by the browser; temporary URLs can expire.
+The model gallery is stored in the visitor's browser only. Generated model URLs may expire; download important files promptly.

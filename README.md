@@ -1,6 +1,6 @@
-# Free3D AI Studio
+# Free3DModelGenerator.com
 
-A Vercel-hosted web interface for a private, owner-operated 3D AI engine.
+A Vercel-hosted website branded as **Free3DModelGenerator.com**, with a private, owner-operated 3D AI engine adapter.
 
 ## Studio features
 

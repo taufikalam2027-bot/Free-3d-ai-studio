@@ -1,26 +1,127 @@
 const API_BASE = (process.env.TRIPO_API_BASE || "https://openapi.tripo3d.ai/v3").replace(/\/$/, "");
-const MODEL_VERSION = "v3.1-20260211";
-function qualitySettings(q) {
-  if (q === "Ultra") return { geometry_quality:"detailed", texture_quality:"detailed" };
-  if (q === "High") return { geometry_quality:"detailed", texture_quality:"standard" };
-  return { geometry_quality:"standard", texture_quality:"standard" };
+const MODEL_VERSION = process.env.TRIPO_MODEL || "v3.5-20261108";
+const TEXTURE_VERSION = "v3.5-20260815";
+
+const STYLE_GUIDANCE = {
+  realistic: "photorealistic product-quality 3D asset, believable proportions, precise surface details",
+  lowpoly: "intentional low-poly 3D art, clean faceted surfaces, attractive simplified geometry",
+  cartoon: "polished cartoon 3D style, expressive shapes, smooth rounded forms and appealing proportions",
+  game: "production-ready game asset, clean silhouette, coherent parts and efficient readable forms",
+  architectural: "architectural visualization, accurate structural proportions, crisp edges and carefully defined details"
+};
+
+function qualitySettings(quality) {
+  switch (quality) {
+    case "Ultra":
+      return { geometry_quality: "detailed", texture_quality: "extreme" };
+    case "High":
+      return { geometry_quality: "detailed", texture_quality: "detailed" };
+    default:
+      return { geometry_quality: "standard", texture_quality: "standard" };
+  }
 }
+
+function cleanText(value, maxLength) {
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, maxLength) : "";
+}
+
+function buildDetailedPrompt(prompt, style, colors, materials) {
+  const parts = [
+    cleanText(prompt, 720),
+    STYLE_GUIDANCE[style] || STYLE_GUIDANCE.realistic,
+    colors ? "Color palette: " + cleanText(colors, 110) : "Use a rich, coherent full-color palette with clearly differentiated object parts.",
+    materials ? "Surface materials: " + cleanText(materials, 110) : "Use physically plausible surface materials with visible material variation.",
+    "Create one complete, coherent 3D object with a clear silhouette, accurate proportions, well-defined components, crisp edges and fine surface details. Use full-color PBR materials with base-color, roughness, metallic and normal detail maps. Do not make a plain gray clay model."
+  ];
+  let result = "";
+  for (const part of parts) {
+    if (!part) continue;
+    const addition = (result ? ". " : "") + part;
+    if (result.length + addition.length > 1024) {
+      const remaining = 1024 - result.length - (result ? 2 : 0);
+      if (remaining > 24) result += (result ? ". " : "") + part.slice(0, remaining);
+      break;
+    }
+    result += addition;
+  }
+  return result.slice(0, 1024);
+}
+
+function providerError(data, fallback) {
+  return data?.message || data?.error || data?.data?.message || fallback;
+}
+
 export default async function handler(req, res) {
-  if (req.method !== "POST") return res.status(405).json({error:"Method not allowed"});
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const apiKey = process.env.TRIPO_API_KEY;
-  if (!apiKey) return res.status(503).json({error:"AI generation is not configured. The site owner must add TRIPO_API_KEY in Vercel Environment Variables."});
+  if (!apiKey) {
+    return res.status(503).json({ error: "AI generation is not configured. The site owner must add TRIPO_API_KEY in Vercel Environment Variables." });
+  }
+
   try {
-    const {prompt="", mode="text", fileToken, style="realistic", quality="Standard"} = req.body || {};
-    if (!["text","image"].includes(mode)) return res.status(400).json({error:"Invalid generation mode."});
-    if (mode === "text" && (typeof prompt !== "string" || prompt.trim().length < 3 || prompt.trim().length > 1024)) return res.status(400).json({error:"Enter a description between 3 and 1024 characters."});
-    if (mode === "image" && (typeof fileToken !== "string" || !fileToken.startsWith("file_"))) return res.status(400).json({error:"Upload a reference image first."});
-    const styles = {realistic:"realistic detailed 3D asset",lowpoly:"low-poly 3D style, clean simple topology",cartoon:"stylized cartoon 3D style",game:"game-ready 3D asset",architectural:"architectural visualization 3D model"};
-    const finalPrompt = (prompt.trim()+", "+(styles[style] || styles.realistic)).slice(0,1024);
-    const body = {model:MODEL_VERSION,texture:true,pbr:true,...qualitySettings(quality),...(mode === "text" ? {prompt:finalPrompt} : {input:fileToken,enable_image_autofix:true})};
-    const endpoint = mode === "image" ? "image-to-model" : "text-to-model";
-    const response = await fetch(API_BASE+"/generation/"+endpoint,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify(body)});
+    const {
+      prompt = "",
+      mode = "text",
+      fileToken,
+      style = "realistic",
+      quality = "Standard",
+      colorNotes = "",
+      materialNotes = "",
+      preserveColors = true,
+      enhanceImage = true
+    } = req.body || {};
+
+    if (!["text", "image"].includes(mode)) return res.status(400).json({ error: "Invalid generation mode." });
+    if (!["Standard", "High", "Ultra"].includes(quality)) return res.status(400).json({ error: "Choose a valid quality level." });
+
+    if (mode === "text" && (typeof prompt !== "string" || prompt.trim().length < 3 || prompt.trim().length > 720)) {
+      return res.status(400).json({ error: "Enter a model description between 3 and 720 characters." });
+    }
+    if (mode === "image" && (typeof fileToken !== "string" || !/^file_[a-zA-Z0-9_-]+$/.test(fileToken))) {
+      return res.status(400).json({ error: "Upload a valid reference image first." });
+    }
+
+    const body = {
+      model: MODEL_VERSION,
+      texture: true,
+      pbr: true,
+      texture_version: TEXTURE_VERSION,
+      delight: false,
+      export_uv: true,
+      ...qualitySettings(quality)
+    };
+
+    let endpoint;
+    if (mode === "text") {
+      endpoint = "text-to-model";
+      body.prompt = buildDetailedPrompt(prompt, style, colorNotes, materialNotes);
+      body.negative_prompt = "plain gray clay, monochrome, untextured surfaces, blurry texture, missing parts, broken geometry, floating fragments, watermark, labels, text";
+    } else {
+      endpoint = "image-to-model";
+      body.input = fileToken;
+      body.enable_image_autofix = enhanceImage !== false;
+      body.upscale = enhanceImage !== false;
+      body.texture_alignment = preserveColors !== false ? "original_image" : "geometry";
+      body.orientation = "default";
+    }
+
+    const response = await fetch(API_BASE + "/generation/" + endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + apiKey
+      },
+      body: JSON.stringify(body)
+    });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.code !== 0 || !data.data || !data.data.task_id) return res.status(response.status >= 400 ? response.status : 502).json({error:data.message || data.error || "The AI provider could not start generation."});
-    return res.status(200).json({taskId:data.data.task_id});
-  } catch (error) { return res.status(502).json({error:error.message || "Could not connect to the 3D generation service."}); }
+
+    if (!response.ok || data.code !== 0 || !data.data?.task_id) {
+      const status = response.status >= 400 && response.status < 600 ? response.status : 502;
+      return res.status(status).json({ error: providerError(data, "The AI provider could not start generation. Check the API model access and account credits.") });
+    }
+
+    return res.status(200).json({ taskId: data.data.task_id, model: MODEL_VERSION, quality });
+  } catch (error) {
+    return res.status(502).json({ error: error.message || "Could not connect to the 3D generation service." });
+  }
 }

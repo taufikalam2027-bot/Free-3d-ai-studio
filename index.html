@@ -424,7 +424,7 @@ select {
   <h1>Create 3D Models</h1>
 
   <p class="description">
-    Transform your imagination into beautiful 3D models.
+    Create 3D models from text or photos, then inspect every angle in the interactive viewer.
   </p>
 
   <div class="tabs">
@@ -514,8 +514,7 @@ select {
   </button>
 
   <p class="note">
-    The studio is free to deploy, but AI generation may use Tripo API credits.
-    Your API key stays on the server and is never exposed in the browser.
+    Visitors can use this site when it is published. AI generation uses your Tripo API credits, not unlimited free credits. Add sign-in and usage limits before promoting it publicly. Your API key stays on the server.
   </p>
 
   <div id="status" class="status">
@@ -936,7 +935,7 @@ window.generateModel = async function() {
         setStatus('Loading your 3D model...');
         await loadGeneratedModel(task.output.model_url);
         saveModel({
-          title: (prompt || 'Image-to-3D model').slice(0, 48),
+          title: (prompt || (mode === 'multiview' ? 'Multi-view 3D model' : 'Image-to-3D model')).slice(0, 48),
           url: task.output.model_url,
           taskId,
           date: new Date().toLocaleString()

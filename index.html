@@ -1,0 +1,836 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090b12">
+<title>Free3D AI Studio</title>
+
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg:#090b12;
+  --panel:#111522;
+  --line:#282e40;
+  --purple:#9675ff;
+  --text:#f5f5fa;
+  --muted:#9299ad;
+}
+
+* {
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
+
+body {
+  background:var(--bg);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  min-height:100vh;
+}
+
+/* HEADER */
+
+header {
+  height:75px;
+  padding:0 5%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid var(--line);
+  background:#0d1019;
+}
+
+.logo {
+  font-family:'Space Grotesk';
+  font-size:23px;
+  font-weight:700;
+}
+
+.logo span {
+  color:var(--purple);
+}
+
+nav {
+  display:flex;
+  gap:27px;
+}
+
+nav a {
+  color:#aeb4c5;
+  text-decoration:none;
+  font-size:13px;
+}
+
+nav a:hover {
+  color:white;
+}
+
+.header-btn {
+  background:#252039;
+  border:1px solid #44376d;
+  color:white;
+  padding:10px 16px;
+  border-radius:9px;
+}
+
+/* MAIN */
+
+.container {
+  max-width:1550px;
+  margin:auto;
+  padding:28px;
+  display:grid;
+  grid-template-columns:360px 1fr;
+  gap:22px;
+}
+
+/* LEFT PANEL */
+
+.panel {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:17px;
+  padding:23px;
+  height:max-content;
+}
+
+.eyebrow {
+  color:#ae98ff;
+  font-size:10px;
+  letter-spacing:2px;
+  font-weight:800;
+}
+
+h1 {
+  font-family:'Space Grotesk';
+  font-size:25px;
+  margin:12px 0 7px;
+}
+
+.description {
+  font-size:13px;
+  color:var(--muted);
+  line-height:1.6;
+  margin-bottom:22px;
+}
+
+/* TABS */
+
+.tabs {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+  padding:5px;
+  background:#090d17;
+  border:1px solid var(--line);
+  border-radius:11px;
+}
+
+.tabs button {
+  background:transparent;
+  border:0;
+  color:#999fb2;
+  padding:11px;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.tabs button.active {
+  background:#30264e;
+  color:white;
+}
+
+/* INPUTS */
+
+.field {
+  margin-top:20px;
+}
+
+label {
+  display:block;
+  font-size:13px;
+  font-weight:700;
+  margin-bottom:9px;
+}
+
+textarea,select {
+  width:100%;
+  background:#0b0f19;
+  border:1px solid #333b50;
+  color:white;
+  border-radius:10px;
+  padding:13px;
+  outline:none;
+}
+
+textarea {
+  height:130px;
+  resize:vertical;
+  line-height:1.5;
+}
+
+textarea:focus,select:focus {
+  border-color:var(--purple);
+}
+
+select {
+  height:45px;
+}
+
+.upload {
+  padding:18px;
+  border:1px dashed #505a76;
+  border-radius:11px;
+  text-align:center;
+}
+
+.upload input {
+  width:100%;
+  font-size:11px;
+  color:#aaa;
+}
+
+#imagePreview {
+  display:none;
+  max-width:100%;
+  max-height:150px;
+  margin:12px auto 0;
+  border-radius:8px;
+}
+
+.generate {
+  width:100%;
+  margin-top:23px;
+  padding:15px;
+  border:0;
+  border-radius:11px;
+  background:linear-gradient(110deg,#7956ed,#a65de9);
+  color:white;
+  font-weight:800;
+  font-size:14px;
+  cursor:pointer;
+  transition:.2s;
+}
+
+.generate:hover {
+  transform:translateY(-2px);
+  filter:brightness(1.1);
+}
+
+.note {
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.6;
+  margin-top:15px;
+}
+
+/* VIEWER */
+
+.viewer {
+  background:#111522;
+  border:1px solid var(--line);
+  border-radius:17px;
+  overflow:hidden;
+  min-height:620px;
+  display:flex;
+  flex-direction:column;
+}
+
+.viewer-header {
+  display:flex;
+  justify-content:space-between;
+  padding:18px 22px;
+  border-bottom:1px solid var(--line);
+  align-items:center;
+}
+
+.viewer-header h2 {
+  font-family:'Space Grotesk';
+  font-size:15px;
+}
+
+.viewer-header span {
+  font-size:11px;
+  color:var(--muted);
+}
+
+#viewport {
+  width:100%;
+  height:530px;
+  display:block;
+}
+
+.viewer-bottom {
+  border-top:1px solid var(--line);
+  padding:15px;
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+
+.tools {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.tool-btn {
+  background:#252b40;
+  border:1px solid #39425b;
+  color:white;
+  border-radius:8px;
+  padding:10px 13px;
+  cursor:pointer;
+  font-size:11px;
+}
+
+.tool-btn:hover {
+  border-color:var(--purple);
+}
+
+.status {
+  color:#a99aff;
+  font-size:12px;
+  padding:8px;
+}
+
+/* GALLERY */
+
+.gallery {
+  grid-column:1/-1;
+  background:var(--panel);
+  border:1px solid var(--line);
+  padding:22px;
+  border-radius:16px;
+}
+
+.gallery h2 {
+  font-family:'Space Grotesk';
+  font-size:18px;
+  margin-bottom:15px;
+}
+
+.gallery-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:13px;
+}
+
+.gallery-item {
+  background:#0b0f19;
+  border:1px solid var(--line);
+  border-radius:11px;
+  padding:13px;
+  font-size:12px;
+  color:#ddd;
+}
+
+.gallery-icon {
+  height:90px;
+  display:grid;
+  place-items:center;
+  background:#1a1e30;
+  border-radius:8px;
+  font-size:30px;
+  margin-bottom:10px;
+}
+
+.gallery-item button {
+  background:#30264e;
+  color:white;
+  border:0;
+  padding:8px;
+  border-radius:6px;
+  margin-top:10px;
+  cursor:pointer;
+  width:100%;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:900px) {
+  .container {
+    grid-template-columns:1fr;
+    padding:13px;
+  }
+
+  .gallery {
+    grid-column:1;
+  }
+
+  #viewport {
+    height:420px;
+  }
+
+  nav {
+    display:none;
+  }
+}
+
+@media(max-width:450px) {
+  header {
+    padding:0 15px;
+  }
+
+  .logo {
+    font-size:19px;
+  }
+
+  .viewer-header {
+    padding:14px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">
+    <span>FREE3D</span> AI STUDIO
+  </div>
+
+  <nav>
+    <a href="#">Home</a>
+    <a href="#create">Create 3D</a>
+    <a href="#gallery">My Models</a>
+  </nav>
+
+  <button class="header-btn">AI Workspace</button>
+</header>
+
+<main class="container">
+
+<!-- GENERATION PANEL -->
+
+<section class="panel" id="create">
+
+  <div class="eyebrow">AI CREATIVE WORKSPACE</div>
+
+  <h1>Create 3D Models</h1>
+
+  <p class="description">
+    Transform your imagination into beautiful 3D models.
+  </p>
+
+  <div class="tabs">
+    <button id="textTab" class="active" onclick="setMode('text')">
+      ✦ Text to 3D
+    </button>
+
+    <button id="imageTab" onclick="setMode('image')">
+      ▧ Image to 3D
+    </button>
+  </div>
+
+  <div id="textPanel">
+
+    <div class="field">
+      <label>Describe Your 3D Model</label>
+
+      <textarea id="prompt"
+      placeholder="Example: A realistic futuristic sports car, metallic blue body, detailed wheels and premium design..."></textarea>
+    </div>
+
+  </div>
+
+  <div id="imagePanel" style="display:none">
+
+    <div class="field">
+      <label>Upload Reference Image</label>
+
+      <div class="upload">
+        <input type="file" id="imageFile"
+        accept="image/png,image/jpeg">
+
+        <img id="imagePreview">
+      </div>
+    </div>
+
+  </div>
+
+  <div class="field">
+    <label>Model Style</label>
+
+    <select id="style">
+      <option value="realistic">Realistic</option>
+      <option value="lowpoly">Low Poly</option>
+      <option value="cartoon">Cartoon</option>
+      <option value="game">Game Asset</option>
+      <option value="architectural">Architecture</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label>AI Quality</label>
+
+    <select id="quality">
+      <option>Standard</option>
+      <option>High</option>
+      <option>Ultra</option>
+    </select>
+  </div>
+
+  <button class="generate" id="generateBtn"
+  onclick="generateModel()">
+    ✦ Generate 3D Model
+  </button>
+
+  <p class="note">
+    Real AI generation requires a connected AI provider.
+    Your API key will be securely handled by the backend.
+  </p>
+
+  <div id="status" class="status">
+    Ready to create.
+  </div>
+
+</section>
+
+<!-- 3D VIEWER -->
+
+<section class="viewer">
+
+  <div class="viewer-header">
+    <h2>3D MODEL VIEWPORT</h2>
+    <span>360° Interactive Viewer</span>
+  </div>
+
+  <canvas id="viewport"></canvas>
+
+  <div class="viewer-bottom">
+
+    <div class="tools">
+      <button class="tool-btn" onclick="resetView()">
+        ↺ Reset View
+      </button>
+
+      <button class="tool-btn" onclick="toggleRotate()">
+        ◉ Auto Rotate
+      </button>
+
+      <button class="tool-btn" onclick="toggleLighting()">
+        ☼ Lighting
+      </button>
+    </div>
+
+    <div class="tools">
+      <button class="tool-btn" onclick="exportGLB()">
+        ↓ Export GLB
+      </button>
+
+      <button class="tool-btn" onclick="exportOBJ()">
+        ↓ Export OBJ
+      </button>
+    </div>
+
+  </div>
+
+</section>
+
+<!-- MODEL GALLERY -->
+
+<section class="gallery" id="gallery">
+
+  <h2>My Models</h2>
+
+  <div class="gallery-grid" id="galleryGrid">
+
+    <div class="gallery-item">
+      <div class="gallery-icon">◇</div>
+      <strong>Your workspace is empty.</strong>
+      <p>Create your first 3D model to see it here.</p>
+    </div>
+
+  </div>
+
+</section>
+
+</main>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+
+import { OrbitControls } from
+'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js';
+
+import { GLTFExporter } from
+'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/exporters/GLTFExporter.js';
+
+import { OBJExporter } from
+'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/exporters/OBJExporter.js';
+
+const canvas = document.getElementById('viewport');
+
+let scene, camera, renderer, controls;
+let model = null;
+let autoRotate = false;
+let bright = false;
+let mode = 'text';
+
+function init() {
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x101522);
+
+  camera = new THREE.PerspectiveCamera(
+    45,
+    canvas.clientWidth / canvas.clientHeight,
+    0.1,
+    1000
+  );
+
+  camera.position.set(4,3,6);
+
+  renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias:true
+  });
+
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(canvas.clientWidth,canvas.clientHeight);
+
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  controls = new OrbitControls(camera,renderer.domElement);
+  controls.enableDamping = true;
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0x444466,2));
+
+  const light = new THREE.DirectionalLight(0xffffff,3);
+  light.position.set(5,8,5);
+  scene.add(light);
+
+  const fill = new THREE.DirectionalLight(0x9875ff,1);
+  fill.position.set(-5,3,-5);
+  scene.add(fill);
+
+  scene.add(new THREE.GridHelper(20,30,0x555577,0x292d40));
+
+  createDemo();
+
+  window.addEventListener('resize',resize);
+
+  animate();
+}
+
+function resize() {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(width,height,false);
+}
+
+function createDemo() {
+
+  clearModel();
+
+  model = new THREE.Group();
+
+  const material = new THREE.MeshStandardMaterial({
+    color:0x9875ff,
+    metalness:0.4,
+    roughness:0.3
+  });
+
+  const sphere = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1,2),
+    material
+  );
+
+  sphere.position.y = 1;
+  model.add(sphere);
+
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(1.5,0.035,12,100),
+    new THREE.MeshStandardMaterial({
+      color:0x68d7e9,
+      metalness:0.5
+    })
+  );
+
+  ring.position.y = 1;
+  ring.rotation.x = Math.PI/3;
+
+  model.add(ring);
+
+  scene.add(model);
+}
+
+function clearModel() {
+  if (!model) return;
+
+  scene.remove(model);
+
+  model.traverse(obj => {
+    if(obj.geometry) obj.geometry.dispose();
+
+    if(obj.material) {
+      const materials = Array.isArray(obj.material)
+        ? obj.material : [obj.material];
+
+      materials.forEach(m => m.dispose());
+    }
+  });
+
+  model = null;
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  if(autoRotate && model) {
+    model.rotation.y += 0.004;
+  }
+
+  controls.update();
+  renderer.render(scene,camera);
+}
+
+window.setMode = function(next) {
+
+  mode = next;
+
+  document.getElementById('textPanel').style.display =
+    next === 'text' ? 'block' : 'none';
+
+  document.getElementById('imagePanel').style.display =
+    next === 'image' ? 'block' : 'none';
+
+  document.getElementById('textTab').classList.toggle(
+    'active',next === 'text'
+  );
+
+  document.getElementById('imageTab').classList.toggle(
+    'active',next === 'image'
+  );
+};
+
+document.getElementById('imageFile').addEventListener('change',e => {
+
+  const file = e.target.files[0];
+  if(!file) return;
+
+  if(!['image/png','image/jpeg'].includes(file.type)) {
+    alert('Please choose a JPG or PNG image.');
+    e.target.value = '';
+    return;
+  }
+
+  const preview = document.getElementById('imagePreview');
+
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = 'block';
+});
+
+window.generateModel = async function() {
+
+  const prompt = document.getElementById('prompt').value.trim();
+
+  if(mode === 'text' && prompt.length < 3) {
+    alert('Please enter a model description.');
+    return;
+  }
+
+  if(mode === 'image' &&
+     !document.getElementById('imageFile').files[0]) {
+    alert('Please upload a reference image.');
+    return;
+  }
+
+  document.getElementById('status').textContent =
+    'Backend API connection required for real AI generation.';
+
+  alert(
+    'Your interface is ready! Connect api/generate.js and api/upload.js to enable real AI generation.'
+  );
+};
+
+window.resetView = function() {
+  camera.position.set(4,3,6);
+  controls.target.set(0,0,0);
+  controls.update();
+};
+
+window.toggleRotate = function() {
+  autoRotate = !autoRotate;
+};
+
+window.toggleLighting = function() {
+  bright = !bright;
+
+  scene.background.set(
+    bright ? 0x30364b : 0x101522
+  );
+};
+
+window.exportGLB = async function() {
+
+  if(!model) return alert('No model available.');
+
+  try {
+    const exporter = new GLTFExporter();
+
+    const result = await exporter.parseAsync(
+      model,
+      {binary:true}
+    );
+
+    const blob = new Blob(
+      [result],
+      {type:'model/gltf-binary'}
+    );
+
+    download(blob,'free3d-model.glb');
+
+  } catch(error) {
+    alert('GLB export failed: '+error.message);
+  }
+};
+
+window.exportOBJ = function() {
+
+  if(!model) return alert('No model available.');
+
+  try {
+    const exporter = new OBJExporter();
+    const result = exporter.parse(model);
+
+    const blob = new Blob(
+      [result],
+      {type:'text/plain'}
+    );
+
+    download(blob,'free3d-model.obj');
+
+  } catch(error) {
+    alert('OBJ export failed: '+error.message);
+  }
+};
+
+function download(blob,filename) {
+
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+
+  URL.revokeObjectURL(url);
+}
+
+init();
+</script>
+
+</body>
+</html>

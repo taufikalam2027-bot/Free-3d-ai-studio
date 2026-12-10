@@ -15,7 +15,7 @@ export default async function handler(req, res) {
       maxFiles: 1,
       maxFileSize: 20 * 1024 * 1024,
       allowEmptyFiles: false,
-      filter: ({ mimetype }) => ["image/png", "image/jpeg", "image/webp"].includes(mimetype)
+      filter: ({ mimetype }) => ["image/png", "image/jpeg"].includes(mimetype)
     });
     const [fields, files] = await form.parse(req);
     const uploaded = Array.isArray(files.image) ? files.image[0] : files.image;

@@ -468,6 +468,67 @@ select option {background:#111827;color:#fff}
   font-size:11px;
   text-align:center;
 }
+.free-tools {
+  max-width:1500px;
+  margin:0 auto 42px;
+  padding:22px;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  background:linear-gradient(145deg,rgba(22,29,46,.96),rgba(12,19,32,.98));
+}
+.free-tools-heading {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:14px;
+  margin-bottom:16px;
+}
+.free-tools-heading h2 {font:700 18px 'Space Grotesk'}
+.free-tools-heading p {font-size:10px;color:var(--muted);margin-top:6px;line-height:1.6}
+.free-tools-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.free-tool-card {
+  min-width:0;
+  padding:15px;
+  border:1px solid #303c54;
+  border-radius:13px;
+  background:rgba(8,15,27,.72);
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+}
+.free-tool-card h3 {font:700 13px 'Space Grotesk'}
+.free-tool-tag {
+  align-self:flex-start;
+  padding:5px 8px;
+  border-radius:999px;
+  border:1px solid #395d60;
+  background:rgba(43,119,117,.13);
+  color:#9be0d7;
+  font-size:9px;
+  font-weight:800;
+}
+.free-tool-card p {color:#9ba8bd;font-size:10px;line-height:1.65;flex:1}
+.free-tool-card .caution {color:#d3b889}
+.free-tool-link {
+  align-self:flex-start;
+  text-decoration:none;
+  color:#c7baff;
+  border:1px solid #594a83;
+  background:#282341;
+  border-radius:8px;
+  padding:8px 10px;
+  font-size:10px;
+  font-weight:800;
+}
+.free-tool-link:hover {background:#38305b;border-color:#957cff}
+.free-tools-note {
+  margin-top:13px;
+  padding-top:12px;
+  border-top:1px solid var(--line-soft);
+  color:#8794aa;
+  font-size:9px;
+  line-height:1.65;
+}
 .feature-strip {
   max-width:1500px;
   margin:0 auto 46px;
@@ -510,6 +571,8 @@ footer strong {color:#bcb2eb}
   .gallery {order:3;grid-column:1}
   #viewport {height:470px}
   .feature-strip {grid-template-columns:1fr;margin-inline:18px}
+  .free-tools {margin-inline:18px}
+  .free-tools-grid {grid-template-columns:1fr}
 }
 @media(max-width:520px) {
   header {min-height:66px;padding-inline:14px}
@@ -667,13 +730,28 @@ footer strong {color:#bcb2eb}
     </div>
 
     <div class="field">
+      <div class="check-options">
+        <label class="check-row">
+          <input type="checkbox" id="autoSize">
+          <span><strong>Approximate real-world scale</strong><small>Ask the AI to size the model in metres. This is an estimate, not a measurement guarantee.</small></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="modelSeed">Repeatable geometry seed <span style="color:#8793a8;font-weight:500">(optional)</span></label>
+      <input type="text" id="modelSeed" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Leave empty for a random result">
+      <small class="helper">Reuse the same seed and same input to request the same geometry again. Use a different seed to explore another shape.</small>
+    </div>
+
+    <div class="field">
       <label for="quality">Geometry + texture quality</label>
       <select id="quality">
-        <option value="Standard">Standard — balanced detail</option>
+        <option value="Standard">Standard — balanced mesh + texture</option>
         <option value="High">High — detailed mesh + HD texture</option>
-        <option value="Ultra">Ultra — detailed mesh + 8K texture</option>
+        <option value="Ultra">Ultra — up to 5M faces + 8K texture (H3.5)</option>
       </select>
-      <div id="qualityHint" class="quality-hint">Full-colour PBR textures with balanced mesh detail. High and Ultra request more provider processing credits.</div>
+      <div id="qualityHint" class="quality-hint">Full-colour PBR textures with adaptive geometry. High and Ultra request a larger geometry budget and use more provider credits. Actual detail depends on the input and the AI result.</div>
     </div>
 
     <button type="button" class="generate" id="generateBtn" onclick="generateModel()">✦ Generate 3D Model</button>
@@ -750,6 +828,38 @@ footer strong {color:#bcb2eb}
     <div class="feature-icon">↗</div>
     <div><strong>Inspect and export</strong><p>Rotate, zoom, check model statistics and export a textured GLB for compatible 3D apps.</p></div>
   </div>
+</section>
+
+<section class="free-tools" id="free-tools">
+  <div class="free-tools-heading">
+    <div>
+      <div class="eyebrow">MORE WAYS TO CREATE</div>
+      <h2 style="margin-top:6px">Other no-credit 3D tools</h2>
+      <p>Independent services and local apps. These are not connected to our generation engine.</p>
+    </div>
+  </div>
+  <div class="free-tools-grid">
+    <article class="free-tool-card">
+      <span class="free-tool-tag">ONLINE · SITE CLAIMS NO CREDITS</span>
+      <h3>3D AI Studio</h3>
+      <p>Its website currently advertises anonymous text-to-3D and image-to-3D generation using Hunyuan3D-2, with GLB export and no signup or credit system.</p>
+      <a class="free-tool-link" href="https://3daistudio.pro/en" target="_blank" rel="noopener noreferrer">Visit 3D AI Studio ↗</a>
+    </article>
+    <article class="free-tool-card">
+      <span class="free-tool-tag">ONLINE · THIRD-PARTY SITE</span>
+      <h3>Hi3D.pro</h3>
+      <p>Its homepage currently advertises free image-to-3D generation, no signup, no credit meter and GLB/OBJ/STL exports.</p>
+      <p class="caution">This is a separate third-party website; its operator and service relationship are not independently verified. Avoid uploading personal or private photos.</p>
+      <a class="free-tool-link" href="https://hi3d.pro/" target="_blank" rel="noopener noreferrer">Visit Hi3D.pro ↗</a>
+    </article>
+    <article class="free-tool-card">
+      <span class="free-tool-tag">DESKTOP · LOCAL AI</span>
+      <h3>Modly 3D</h3>
+      <p>A free local desktop app for image/text-to-3D. It runs on your own computer, so it does not use our API credits. It is not a browser-only website and needs model downloads and compatible hardware.</p>
+      <a class="free-tool-link" href="https://www.modly3d.com/" target="_blank" rel="noopener noreferrer">Visit Modly 3D ↗</a>
+    </article>
+  </div>
+  <div class="free-tools-note">Free-plan claims belong to the independent providers and may change. Their availability, privacy practices, output quality and limits are outside our control. Check each provider's own terms before using it. No partnership or endorsement is implied.</div>
 </section>
 
 <footer>
@@ -1260,9 +1370,9 @@ async function uploadReferenceImage(file) {
 function currentQualityHint() {
   const selected = document.getElementById('quality').value;
   const messages = {
-    Standard: 'Full-colour PBR materials with balanced geometry and texture detail. Best for quicker drafts.',
-    High: 'Detailed geometry with higher-fidelity HD texture maps. Uses more provider credits than Standard.',
-    Ultra: 'Detailed geometry with the Extreme 8K texture tier. Highest texture detail and the highest credit use.'
+    Standard: 'Adaptive geometry (up to 2M faces on H3.5) with standard full-colour PBR textures.',
+    High: 'Detailed geometry with a higher face budget (up to 3.5M on H3.5) and detailed / HD textures.',
+    Ultra: 'Detailed geometry (up to 5M faces on H3.5) with Extreme 8K PBR textures. Largest files and highest credit use.'
   };
   document.getElementById('qualityHint').textContent = messages[selected] || messages.Standard;
 }
@@ -1279,6 +1389,14 @@ window.generateModel = async function generateModel() {
   const quality = document.getElementById('quality').value;
   const preserveColors = document.getElementById('preserveColors').checked;
   const enhanceImage = document.getElementById('enhanceImage').checked;
+  const autoSize = document.getElementById('autoSize').checked;
+  const seedText = document.getElementById('modelSeed').value.trim();
+  const modelSeed = seedText === '' ? null : Number(seedText);
+  if (modelSeed !== null && (!Number.isSafeInteger(modelSeed) || modelSeed < 0 || modelSeed > 2147483647)) {
+    setStatus('Seed must be a whole number from 0 to 2147483647.', 'error');
+    document.getElementById('modelSeed').focus();
+    return;
+  }
 
   if (mode === 'text' && prompt.length < 3) {
     setStatus('Write a description of the object before generating.', 'error');
@@ -1306,7 +1424,10 @@ window.generateModel = async function generateModel() {
         fileToken,
         quality,
         preserveColors,
-        enhanceImage
+        enhanceImage,
+        autoSize,
+        modelSeed,
+        style: document.getElementById('style').value
       };
     } else if (mode === 'multiview') {
       const uploadedViews = {};
@@ -1321,12 +1442,17 @@ window.generateModel = async function generateModel() {
         views: uploadedViews,
         quality,
         preserveColors,
-        enhanceImage
+        enhanceImage,
+        autoSize,
+        modelSeed,
+        style: document.getElementById('style').value
       };
     } else {
       requestBody = {
         mode: 'text',
         prompt,
+        autoSize,
+        modelSeed,
         style: document.getElementById('style').value,
         colorNotes: document.getElementById('colorNotes').value.trim(),
         materialNotes: document.getElementById('materialNotes').value.trim(),

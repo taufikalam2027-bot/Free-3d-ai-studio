@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vercel dev",
     "start": "vercel dev",
-    "check": "node scripts/check-project.mjs"
+    "check": "node scripts/check-project.mjs && node scripts/test-generation.mjs"
   },
   "dependencies": {
     "three": "^0.180.0",

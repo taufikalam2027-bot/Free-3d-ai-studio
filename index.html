@@ -529,6 +529,120 @@ select option {background:#111827;color:#fff}
   font-size:9px;
   line-height:1.65;
 }
+
+.open-engine {
+  max-width:1500px;
+  margin:0 auto 26px;
+  padding:22px;
+  border:1px solid rgba(135,117,255,.34);
+  border-radius:var(--radius);
+  background:
+    radial-gradient(ellipse at 6% 0%,rgba(118,85,235,.15),transparent 42%),
+    linear-gradient(145deg,rgba(19,27,43,.99),rgba(10,17,30,.99));
+  box-shadow:0 20px 70px rgba(0,0,0,.2);
+}
+.open-engine-head {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:14px;
+}
+.open-engine-head h2 {font:700 20px 'Space Grotesk';margin-top:6px}
+.open-engine-head p {font-size:11px;line-height:1.65;color:var(--muted);margin-top:7px;max-width:780px}
+.open-engine-status {
+  flex:none;
+  border:1px solid #38645d;
+  background:rgba(38,119,99,.14);
+  color:#a1e2c8;
+  border-radius:999px;
+  padding:7px 10px;
+  font-size:9px;
+  font-weight:800;
+}
+.open-engine-tabs {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+  margin-top:18px;
+}
+.open-engine-tab {
+  border:1px solid #36435c;
+  color:#dfe5f2;
+  background:#111b2b;
+  padding:13px;
+  border-radius:11px;
+  text-align:left;
+  font-size:11px;
+  font-weight:800;
+}
+.open-engine-tab small {
+  display:block;
+  font-size:9px;
+  color:#9ba8bd;
+  font-weight:500;
+  margin-top:5px;
+  line-height:1.5;
+}
+.open-engine-tab.active {
+  border-color:#8e76ed;
+  background:linear-gradient(120deg,#30264f,#1d2b43);
+  box-shadow:0 0 0 2px rgba(142,118,237,.11);
+}
+.open-engine-frame-wrap {
+  display:none;
+  margin-top:15px;
+  border:1px solid #34415a;
+  border-radius:13px;
+  overflow:hidden;
+  background:#0c1422;
+}
+.open-engine-frame-wrap.visible {display:block}
+#openEngineFrame {
+  display:block;
+  width:100%;
+  height:1050px;
+  border:0;
+  background:#fff;
+}
+.open-engine-info {
+  margin-top:12px;
+  padding:12px;
+  border:1px solid var(--line-soft);
+  border-radius:10px;
+  background:rgba(8,14,25,.64);
+  color:#9eabc0;
+  font-size:10px;
+  line-height:1.7;
+}
+.open-engine-info strong {color:#e7eafa}
+.open-engine-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.open-engine-link {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  color:#c9bdff;
+  text-decoration:none;
+  border:1px solid #594a83;
+  background:#282341;
+  padding:9px 12px;
+  border-radius:8px;
+  font-size:10px;
+  font-weight:800;
+}
+.open-engine-link:hover {background:#38305b}
+.local-file-input {display:none}
+@media(max-width:1050px) {
+  .open-engine {margin-inline:18px}
+}
+@media(max-width:820px) {
+  .open-engine-tabs {grid-template-columns:1fr}
+}
+@media(max-width:520px) {
+  .open-engine {margin-inline:12px;padding:16px}
+  .open-engine-head {flex-direction:column}
+  #openEngineFrame {height:1220px}
+}
+
 .feature-strip {
   max-width:1500px;
   margin:0 auto 46px;
@@ -605,6 +719,7 @@ footer strong {color:#bcb2eb}
   <a class="logo" href="#top" aria-label="Free 3D Model Generator home" style="text-decoration:none"><span>FREE3D</span> MODEL GENERATOR</a>
   <nav aria-label="Main navigation">
     <a href="#top">Home</a>
+    <a href="#open-source-ai">Free AI Engine</a>
     <a href="#create">Create 3D</a>
     <a href="#gallery">My Models</a>
   </nav>
@@ -625,6 +740,7 @@ footer strong {color:#bcb2eb}
       <span class="hero-tag">◫ Multi-view reconstruction</span>
       <span class="hero-tag">◉ 360° viewer</span>
       <span class="hero-tag">↓ GLB / OBJ export</span>
+      <span class="hero-tag">⚡ Open-source AI models</span>
     </div>
   </div>
   <aside class="hero-side">
@@ -789,6 +905,7 @@ footer strong {color:#bcb2eb}
     <div class="viewer-bottom">
       <div class="tool-group">
         <button type="button" class="tool-btn" id="resetBtn" onclick="resetView()" disabled>↺ Reset view</button>
+        <button type="button" class="tool-btn" onclick="document.getElementById('localGlbFile').click()">↥ Import GLB</button>
         <button type="button" class="tool-btn" id="rotateBtn" onclick="toggleRotate()" disabled>◉ Auto rotate</button>
         <button type="button" class="tool-btn" onclick="toggleLighting()">☼ Studio light</button>
         <button type="button" class="tool-btn" onclick="toggleGrid()">▦ Grid</button>
@@ -801,6 +918,7 @@ footer strong {color:#bcb2eb}
     <p class="viewer-footnote">GLB is recommended because it can preserve colour textures and PBR materials. OBJ exports mesh geometry; it does not package the full PBR texture set.</p>
   </section>
 
+  <input class="local-file-input" type="file" id="localGlbFile" accept=".glb,model/gltf-binary">
   <section class="gallery" id="gallery">
     <div class="gallery-heading">
       <div>
@@ -814,6 +932,50 @@ footer strong {color:#bcb2eb}
     </div>
   </section>
 </main>
+
+
+<section class="open-engine" id="open-source-ai">
+  <div class="open-engine-head">
+    <div>
+      <div class="eyebrow">FREE OPEN-SOURCE MODEL ENGINES</div>
+      <h2>Generate 3D Models Without a Tripo API Key</h2>
+      <p>Choose a hosted open-source AI model below. Your generation runs on the model provider's shared GPU service, not on this website's Vercel server. You can download its GLB result and import it into the 3D viewer above.</p>
+    </div>
+    <span class="open-engine-status">NO TRIPO KEY REQUIRED</span>
+  </div>
+
+  <div class="open-engine-tabs">
+    <button type="button" class="open-engine-tab active" id="engineImageTab" onclick="showOpenEngine('image')">
+      ▧ Image to 3D · TRELLIS.2 4B
+      <small>Microsoft image-to-3D model · detailed geometry · full PBR colour and materials · GLB export</small>
+    </button>
+    <button type="button" class="open-engine-tab" id="engineTextTab" onclick="showOpenEngine('text')">
+      ✦ Text to 3D · TRELLIS Text XL
+      <small>Text-conditioned 3D model · coloured GLB output · prompt-based generation</small>
+    </button>
+  </div>
+
+  <div class="open-engine-frame-wrap visible" id="openEngineFrameWrap">
+    <iframe
+      id="openEngineFrame"
+      title="Open-source TRELLIS 3D generation application"
+      src="https://microsoft-trellis-2.hf.space"
+      loading="lazy"
+      allow="clipboard-read; clipboard-write"
+      referrerpolicy="strict-origin-when-cross-origin"
+      sandbox="allow-forms allow-scripts allow-same-origin allow-downloads allow-popups allow-modals"
+    ></iframe>
+  </div>
+
+  <div class="open-engine-info">
+    <strong>How to use:</strong> Select Text or Image, upload/describe your object inside the AI panel, start generation, then download the GLB file. Back in this website, click <strong>Import GLB</strong> in the viewer toolbar to rotate and inspect your downloaded model.
+    <br><strong>Free quota note:</strong> Hugging Face ZeroGPU is shared. Its current documentation lists 2 minutes of daily GPU time for unauthenticated use and 5 minutes per day for a free account. Queue delays and temporary availability limits are possible. This is free access, not unlimited usage.
+  </div>
+  <div class="open-engine-actions">
+    <a class="open-engine-link" id="engineDirectLink" href="https://huggingface.co/spaces/microsoft/TRELLIS.2" target="_blank" rel="noopener noreferrer">Open selected AI in a new tab ↗</a>
+    <a class="open-engine-link" href="https://github.com/microsoft/TRELLIS.2" target="_blank" rel="noopener noreferrer">View TRELLIS.2 source ↗</a>
+  </div>
+</section>
 
 <section class="feature-strip" aria-label="Studio features">
   <div class="feature">
@@ -890,6 +1052,7 @@ let mode = 'text';
 let currentModelTitle = '';
 let currentObjectSize = new THREE.Vector3(2, 2, 2);
 let imagePreviewUrl = null;
+let tripoConfigured = false;
 const gltfLoader = new GLTFLoader();
 const STORAGE_KEY = 'free3d_models_v2';
 
@@ -1049,6 +1212,79 @@ function clearModel() {
     document.getElementById(id).disabled = true;
   });
 }
+
+
+document.getElementById('localGlbFile').addEventListener('change', async event => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  if (!file.name.toLowerCase().endsWith('.glb') && file.type !== 'model/gltf-binary') {
+    setStatus('Choose a .glb file. Download the GLB result from the AI panel first.', 'error');
+    event.target.value = '';
+    return;
+  }
+  if (file.size > 200 * 1024 * 1024) {
+    setStatus('This GLB is larger than 200 MB. Export a smaller model and try again.', 'error');
+    event.target.value = '';
+    return;
+  }
+  setStatus('Reading and preparing your downloaded GLB model...');
+  try {
+    const buffer = await file.arrayBuffer();
+    const gltf = await gltfLoader.parseAsync(buffer, '');
+    const nextModel = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+    if (!nextModel) throw new Error('The GLB file contains no 3D scene.');
+
+    const sourceBounds = new THREE.Box3().setFromObject(nextModel);
+    if (sourceBounds.isEmpty()) throw new Error('The GLB has no visible mesh geometry.');
+    const center = sourceBounds.getCenter(new THREE.Vector3());
+    const sourceSize = sourceBounds.getSize(new THREE.Vector3());
+    const maxDim = Math.max(sourceSize.x, sourceSize.y, sourceSize.z, 0.0001);
+
+    nextModel.position.sub(center);
+    nextModel.scale.multiplyScalar(2.8 / maxDim);
+    nextModel.traverse(object => {
+      if (!object.isMesh) return;
+      object.castShadow = true;
+      object.receiveShadow = true;
+      const mats = Array.isArray(object.material) ? object.material : [object.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        if ('envMapIntensity' in mat) mat.envMapIntensity = Math.max(mat.envMapIntensity || 0, 0.85);
+        mat.needsUpdate = true;
+      }
+    });
+
+    clearModel();
+    model = nextModel;
+    scene.add(model);
+    model.updateMatrixWorld(true);
+
+    const fitted = new THREE.Box3().setFromObject(model);
+    const fittedSize = fitted.getSize(new THREE.Vector3());
+    const floorY = fitted.min.y - 0.035;
+    floor.position.y = floorY - 0.005;
+    grid.position.y = floorY;
+    currentObjectSize.copy(fittedSize);
+
+    const details = countModelDetails(model);
+    updateModelStats(details, sourceSize);
+    frameModel(fittedSize);
+    currentModelTitle = file.name;
+    document.getElementById('viewerSubtitle').textContent = 'Imported GLB · ' + file.name;
+    document.getElementById('viewerEmpty').style.display = 'none';
+    ['glbBtn', 'objBtn', 'resetBtn', 'rotateBtn'].forEach(id => {
+      document.getElementById(id).disabled = false;
+    });
+    setStatus('GLB imported successfully. You can rotate it, inspect its details and export a copy.', 'success');
+    setProgress(100);
+    document.getElementById('create').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (error) {
+    console.error(error);
+    setStatus('Could not import this GLB file: ' + error.message, 'error');
+  } finally {
+    event.target.value = '';
+  }
+});
 
 function countModelDetails(root) {
   let meshes = 0;
@@ -1278,6 +1514,39 @@ function setMode(next) {
 }
 window.setMode = setMode;
 
+const OPEN_ENGINE_URLS = {
+  image: {
+    src: 'https://microsoft-trellis-2.hf.space',
+    link: 'https://huggingface.co/spaces/microsoft/TRELLIS.2'
+  },
+  text: {
+    src: 'https://vpyr-trellis-text-xlarge-demo.hf.space',
+    link: 'https://huggingface.co/spaces/vpyr/TRELLIS-text-xlarge-demo'
+  }
+};
+
+window.showOpenEngine = function showOpenEngine(engine) {
+  const selected = OPEN_ENGINE_URLS[engine] ? engine : 'image';
+  const info = OPEN_ENGINE_URLS[selected];
+  const frame = document.getElementById('openEngineFrame');
+  const wrap = document.getElementById('openEngineFrameWrap');
+
+  if (frame.dataset.engine !== selected) {
+    frame.src = info.src;
+    frame.dataset.engine = selected;
+  }
+  wrap.classList.add('visible');
+
+  document.getElementById('engineImageTab').classList.toggle('active', selected === 'image');
+  document.getElementById('engineTextTab').classList.toggle('active', selected === 'text');
+
+  const direct = document.getElementById('engineDirectLink');
+  direct.href = info.link;
+  direct.textContent = (selected === 'image' ? 'Open TRELLIS.2 image engine' : 'Open TRELLIS Text XL engine') + ' ↗';
+
+  document.getElementById('open-source-ai').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
 function validateImageInput(input) {
   const file = input.files && input.files[0];
   if (!file) return true;
@@ -1382,6 +1651,12 @@ document.getElementById('prompt').addEventListener('input', event => {
 });
 
 window.generateModel = async function generateModel() {
+  if (!tripoConfigured) {
+    setStatus('The optional Tripo API is not configured. Opening the independent open-source model engine below; upload your file or enter your prompt in that AI panel.', 'error');
+    window.showOpenEngine(mode === 'text' ? 'text' : 'image');
+    return;
+  }
+
   const prompt = document.getElementById('prompt').value.trim();
   const image = document.getElementById('imageFile').files[0];
   const selectedViews = Object.fromEntries(viewFields.map(view => [view, document.getElementById(view + 'File').files[0]]));
@@ -1617,16 +1892,20 @@ async function checkApiHealth() {
     const health = await response.json();
     const pill = document.getElementById('apiPill');
     const label = document.getElementById('apiLabel');
-    if (health.providerConfigured) {
+    tripoConfigured = Boolean(health.providerConfigured);
+    if (tripoConfigured) {
       pill.classList.add('ready');
-      label.textContent = 'AI engine connected';
-      document.getElementById('status').textContent = 'AI engine configured. Choose your model source to begin.';
+      label.textContent = 'Tripo API connected';
+      document.getElementById('status').textContent = 'Tripo API configured. The open-source TRELLIS engines are also available below.';
     } else {
-      label.textContent = 'AI setup needed';
-      setStatus('The studio viewer is ready. The site owner must configure TRIPO_API_KEY in Vercel before AI generation can start.', 'error');
+      label.textContent = 'Free AI available';
+      setStatus('Tripo API is optional. Use the open-source TRELLIS engines below for image-to-3D and text-to-3D without a Tripo API key.', 'success');
+      document.getElementById('generateBtn').textContent = '✦ Open Free 3D AI Engine';
     }
   } catch {
-    document.getElementById('apiLabel').textContent = 'Checking backend';
+    tripoConfigured = false;
+    document.getElementById('apiLabel').textContent = 'Free AI available';
+    document.getElementById('generateBtn').textContent = '✦ Open Free 3D AI Engine';
   }
 }
 

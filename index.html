@@ -757,7 +757,7 @@ footer strong {color:#bcb2eb}
         <h2>Generation Studio</h2>
         <p>Choose a source and describe the details you want the AI to build.</p>
       </div>
-      <span class="panel-badge">H3.5 PREVIEW</span>
+      <span class="panel-badge">OPTIONAL TRIPO API</span>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Generation type">
@@ -877,7 +877,7 @@ footer strong {color:#bcb2eb}
       <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
       <div id="status" class="status">Choose a source, add details and start generating.</div>
     </div>
-    <p class="credit-note">Generation uses the site owner's Tripo API credits. H3.5 is currently a preview model; Ultra uses the highest texture tier and may cost more credits. Model output and quality can vary with input detail.</p>
+    <p class="credit-note">This panel uses the optional Tripo API and requires the site owner to configure a private API key. Without it, the Generate button opens the free open-source TRELLIS engines below. The TRELLIS panels do not use Tripo credits.</p>
   </section>
 
   <section class="viewer" aria-label="3D model viewer">
@@ -939,7 +939,7 @@ footer strong {color:#bcb2eb}
     <div>
       <div class="eyebrow">FREE OPEN-SOURCE MODEL ENGINES</div>
       <h2>Generate 3D Models Without a Tripo API Key</h2>
-      <p>Choose a hosted open-source AI model below. Your generation runs on the model provider's shared GPU service, not on this website's Vercel server. You can download its GLB result and import it into the 3D viewer above.</p>
+      <p>Choose a hosted open-source AI model below. Your generation runs on the model provider's shared GPU service, not on this website's Vercel server. Enter your prompt or upload your reference again inside the embedded panel. Download its GLB result and import it into this website's 3D viewer.</p>
     </div>
     <span class="open-engine-status">NO TRIPO KEY REQUIRED</span>
   </div>
@@ -1802,7 +1802,8 @@ window.generateModel = async function generateModel() {
   } catch (error) {
     console.error(error);
     setProgress(0);
-    setStatus('Error: ' + error.message, 'error');
+    setStatus('Tripo generation failed: ' + error.message + ' Opening the independent open-source AI engine so you can continue without Tripo credits.', 'error');
+    window.showOpenEngine(mode === 'text' ? 'text' : 'image');
   } finally {
     setBusy(false);
   }

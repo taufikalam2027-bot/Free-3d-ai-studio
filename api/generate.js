@@ -10,15 +10,35 @@ const STYLE_GUIDANCE = {
   architectural: "architectural visualization, accurate structural proportions, crisp edges and carefully defined details"
 };
 
-function qualitySettings(quality) {
+function geometryLimits() {
+  if (MODEL_VERSION === "v3.5-20261108") {
+    return { standard: 2000000, detailed: 5000000, high: 3500000 };
+  }
+  if (MODEL_VERSION === "v3.1-20260211") {
+    return { standard: 1500000, detailed: 2000000, high: 1800000 };
+  }
+  return { standard: 1000000, detailed: 2000000, high: 1800000 };
+}
+
+function qualitySettings(quality, style) {
+  const limits = geometryLimits();
+  let settings;
+
   switch (quality) {
     case "Ultra":
-      return { geometry_quality: "detailed", texture_quality: "extreme" };
+      settings = { geometry_quality: "detailed", texture_quality: "extreme", face_limit: limits.detailed };
+      break;
     case "High":
-      return { geometry_quality: "detailed", texture_quality: "detailed" };
+      settings = { geometry_quality: "detailed", texture_quality: "detailed", face_limit: limits.high };
+      break;
     default:
-      return { geometry_quality: "standard", texture_quality: "standard" };
+      settings = { geometry_quality: "standard", texture_quality: "standard", face_limit: limits.standard };
   }
+
+  // Keep optimized styles within practical polygon budgets even in High/Ultra mode.
+  if (style === "lowpoly") settings.face_limit = 50000;
+  if (style === "game") settings.face_limit = 100000;
+  return settings;
 }
 
 function cleanText(value, maxLength) {
@@ -31,8 +51,9 @@ function buildDetailedPrompt(prompt, style, colors, materials) {
     STYLE_GUIDANCE[style] || STYLE_GUIDANCE.realistic,
     colors ? "Color palette: " + cleanText(colors, 110) : "Use a rich, coherent full-color palette with clearly differentiated object parts.",
     materials ? "Surface materials: " + cleanText(materials, 110) : "Use physically plausible surface materials with visible material variation.",
-    "Create one complete, coherent 3D object with a clear silhouette, accurate proportions, well-defined components, crisp edges and fine surface details. Use full-color PBR materials with base-color, roughness, metallic and normal detail maps. Do not make a plain gray clay model."
+    "Create one complete, coherent 3D object with a clear silhouette, accurate proportions, well-defined components, crisp edges and fine surface details. Use full-color PBR base-colour, roughness, metallic and normal detail maps. Do not make a plain gray clay model."
   ];
+
   let result = "";
   for (const part of parts) {
     if (!part) continue;
@@ -45,6 +66,15 @@ function buildDetailedPrompt(prompt, style, colors, materials) {
     result += addition;
   }
   return result.slice(0, 1024);
+}
+
+function optionalSeed(value) {
+  if (value === undefined || value === null || value === "") return {};
+  const seed = Number(value);
+  if (!Number.isSafeInteger(seed) || seed < 0 || seed > 2147483647) {
+    throw new Error("Seed must be a whole number from 0 to 2147483647.");
+  }
+  return { model_seed: seed };
 }
 
 function providerError(data, fallback) {
@@ -68,11 +98,14 @@ export default async function handler(req, res) {
       colorNotes = "",
       materialNotes = "",
       preserveColors = true,
-      enhanceImage = true
+      enhanceImage = true,
+      autoSize = false,
+      modelSeed
     } = req.body || {};
 
     if (!["text", "image"].includes(mode)) return res.status(400).json({ error: "Invalid generation mode." });
     if (!["Standard", "High", "Ultra"].includes(quality)) return res.status(400).json({ error: "Choose a valid quality level." });
+    if (!Object.hasOwn(STYLE_GUIDANCE, style)) return res.status(400).json({ error: "Choose a valid model style." });
 
     if (mode === "text" && (typeof prompt !== "string" || prompt.trim().length < 3 || prompt.trim().length > 720)) {
       return res.status(400).json({ error: "Enter a model description between 3 and 720 characters." });
@@ -88,19 +121,22 @@ export default async function handler(req, res) {
       texture_version: TEXTURE_VERSION,
       delight: false,
       export_uv: true,
-      ...qualitySettings(quality)
+      auto_size: autoSize === true,
+      ...qualitySettings(quality, style),
+      ...optionalSeed(modelSeed)
     };
 
     let endpoint;
     if (mode === "text") {
       endpoint = "text-to-model";
       body.prompt = buildDetailedPrompt(prompt, style, colorNotes, materialNotes);
-      body.negative_prompt = "plain gray clay, monochrome, untextured surfaces, blurry texture, missing parts, broken geometry, floating fragments, watermark, labels, text";
+      body.negative_prompt = "blurry, low quality, broken mesh, missing parts, floating fragments, plain gray clay, monochrome, watermark, labels, text";
     } else {
       endpoint = "image-to-model";
       body.input = fileToken;
       body.enable_image_autofix = enhanceImage !== false;
-      body.upscale = enhanceImage !== false;
+      // Input upscaling is a H3.5-only parameter. Do not send it to fallback model versions.
+      if (MODEL_VERSION === "v3.5-20261108") body.upscale = enhanceImage !== false;
       body.texture_alignment = preserveColors !== false ? "original_image" : "geometry";
       body.orientation = "default";
     }
@@ -118,11 +154,12 @@ export default async function handler(req, res) {
 
     if (!response.ok || data.code !== 0 || !data.data?.task_id) {
       const status = response.status >= 400 && response.status < 600 ? response.status : 502;
-      return res.status(status).json({ error: providerError(data, "The AI provider could not start generation. Check the API model access and account credits.") });
+      return res.status(status).json({ error: providerError(data, "The AI provider could not start generation. Check model access, request settings and account credits.") });
     }
 
     return res.status(200).json({ taskId: data.data.task_id, model: MODEL_VERSION, quality });
   } catch (error) {
-    return res.status(502).json({ error: error.message || "Could not connect to the 3D generation service." });
+    const status = error.message && error.message.startsWith("Seed must") ? 400 : 502;
+    return res.status(status).json({ error: error.message || "Could not connect to the 3D generation service." });
   }
 }
